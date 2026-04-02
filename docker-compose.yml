@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:8.0.33
+    container_name: apijnpixel-db
+    environment:
+      MYSQL_DATABASE: ynixel_db
+      MYSQL_ROOT_PASSWORD: 1234  # 👈 Contraseña
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - apijnpixel-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p1234"]  # 👈 Misma contraseña
+      timeout: 20s
+      retries: 10
+      interval: 10s
+
+  app:
+    build:
+      context: ./Apiynpixel        
+      dockerfile: Dockerfile          
+    container_name: apijnpixel-app
+    ports:
+      - "8080:8080"
+    environment:
+      - DB_URL=jdbc:mysql://db:3306/ynixel_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      - DB_USERNAME=root
+      - DB_PASSWORD=1234  # 👈 MISMA contraseña que en db
+      - DB_DRIVER=com.mysql.cj.jdbc.Driver
+      - DB_PLATFORM=org.hibernate.dialect.MySQLDialect  # 👈 CAMBIADO: sin el '8'
+      - DDL_AUTO=update
+      - SHOW_SQL=true
+      - FORMAT_SQL=true
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - apijnpixel-network
+
+volumes:
+  mysql_data:
+
+networks:
+  apijnpixel-network:
+    driver: bridge
